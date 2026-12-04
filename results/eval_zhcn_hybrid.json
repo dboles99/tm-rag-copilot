@@ -29,13 +29,13 @@
     "10": 0.6585
   },
   "mrr": 0.5665,
-  "qa_pass_rate": 0.878,
+  "qa_pass_rate": 0.9024,
   "qa_by_check": {
     "character_limit": 1.0,
     "forbidden_term_absent": 1.0,
     "number_preservation": 1.0,
     "placeholder_preservation": 0.9268,
-    "required_term_used": 0.9024,
+    "required_term_used": 0.9268,
     "tag_preservation": 1.0
   },
   "qa_failures": [
@@ -44,13 +44,6 @@
       "expected_id": "combat-cooldown",
       "failed_checks": [
         "placeholder_preservation",
-        "required_term_used"
-      ]
-    },
-    {
-      "query": "use a red potion in battle",
-      "expected_id": "item-health-potion",
-      "failed_checks": [
         "required_term_used"
       ]
     },
@@ -431,10 +424,8 @@
       "top_match_id": "item-health-potion",
       "top_match_score": 1.0,
       "translation": "生命药水",
-      "qa_passed": false,
-      "failed_checks": [
-        "required_term_used"
-      ],
+      "qa_passed": true,
+      "failed_checks": [],
       "bad_json": false
     },
     {
@@ -543,5 +534,10 @@
       "failed_checks": [],
       "bad_json": false
     }
-  ]
+  ],
+  "qa_rescored": {
+    "date": "2026-12-04",
+    "note": "required_term_used: terms match whole words (plural allowed) and a term found only inside a longer matched term is no longer required (Health inside Health Potion)",
+    "qa_pass_rate_before": 0.878
+  }
 }

@@ -89,3 +89,32 @@ def test_run_qa_reports_each_failure_independently():
     assert not findings["required_term_used"].passed
     assert findings["character_limit"].passed
     assert not all_passed(run_qa(source, translation, TERMS))
+
+
+HEALTH = TermEntry(source="Health", target="生命值", forbidden=[], id="T3")
+CRYSTAL = TermEntry(source="Mana Crystal", target="法力水晶", forbidden=[], id="T4")
+MOUNT = TermEntry(source="Mount", target="坐骑", forbidden=[], id="T5")
+NEW_GAME = TermEntry(source="New Game+", target="新周目", forbidden=[], id="T6")
+OVERLAP = [MANA, POTION, HEALTH, CRYSTAL, MOUNT, NEW_GAME]
+
+
+def test_term_inside_a_longer_matched_term_is_not_required():
+    # "Health Potion" is one term: it must not also demand the target for "Health".
+    assert required_terms("Health Potion", OVERLAP) == [POTION]
+    assert required_terms("Mana Crystal", OVERLAP) == [CRYSTAL]
+    assert check_required_terms("Health Potion", "生命药水", OVERLAP).passed
+
+
+def test_shorter_term_still_required_where_it_stands_alone():
+    assert required_terms("A Health Potion restores Health", OVERLAP) == [POTION, HEALTH]
+    assert not check_required_terms("A Health Potion restores Health", "生命药水恢复体力", OVERLAP).passed
+
+
+def test_terms_match_whole_words_and_plurals():
+    assert required_terms("Climb the Mountain", OVERLAP) == []
+    assert required_terms("Saddle two Mounts", OVERLAP) == [MOUNT]
+    assert required_terms("costs 20 MANA", OVERLAP) == [MANA]
+
+
+def test_term_ending_in_punctuation_matches():
+    assert required_terms("Start New Game+ now", OVERLAP) == [NEW_GAME]

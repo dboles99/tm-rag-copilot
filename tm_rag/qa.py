@@ -54,10 +54,37 @@ def check_character_limit(translation: str, max_chars: int | None) -> Finding:
     )
 
 
+def _term_pattern(term: str) -> re.Pattern[str]:
+    """Case-insensitive whole-word match, allowing an English plural (-s/-es).
+
+    Word boundaries apply only at ASCII letter or digit edges, so a term such as
+    "New Game+" still matches where its last character is punctuation.
+    """
+    pattern = re.escape(term)
+    if term[0].isascii() and term[0].isalnum():
+        pattern = r"(?<![A-Za-z0-9])" + pattern
+    if term[-1].isascii() and term[-1].isalnum():
+        pattern += r"(?:e?s)?(?![A-Za-z0-9])"
+    return re.compile(pattern, re.IGNORECASE)
+
+
 def required_terms(source: str, terms: Iterable[TermEntry]) -> list[TermEntry]:
-    """Terms whose source form appears in the source text (case-insensitive)."""
-    lowered = source.lower()
-    return [t for t in terms if t.source and t.source.lower() in lowered]
+    """Terms whose source form appears in the source text, in glossary order.
+
+    Matching is whole-word and case-insensitive. Longer terms claim their text
+    first, so a term found only inside a longer matched term is not required:
+    "Health Potion" requires the target for "Health Potion", not also the one
+    for "Health". A shorter term that also stands alone elsewhere is required.
+    """
+    terms = [t for t in terms if t.source]
+    claimed: list[tuple[int, int]] = []
+    required: set[int] = set()
+    for index in sorted(range(len(terms)), key=lambda i: -len(terms[i].source)):
+        spans = [m.span() for m in _term_pattern(terms[index].source).finditer(source)]
+        if any(not any(s <= start and end <= e for s, e in claimed) for start, end in spans):
+            required.add(index)
+        claimed.extend(spans)
+    return [t for i, t in enumerate(terms) if i in required]
 
 
 def check_required_terms(

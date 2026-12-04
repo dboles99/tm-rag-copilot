@@ -4,7 +4,7 @@
 
 A small, honest, fully offline demo of retrieval-augmented translation: it embeds a synthetic translation memory and term base, retrieves the closest segments by meaning, translates with a local model or a deterministic mock, and checks every output with deterministic QA, then measures itself on a gold set.
 
-97.6% of translations passed automated QA with a local Qwen model, against 80.5% for the retrieval-only baseline.
+All 41 translations passed automated QA with a local Qwen model, against 82.9% for the retrieval-only baseline. The approved translations in the TM also pass every check, so 100% is this QA suite's ceiling: the result shows the model meets the suite, not that the suite is hard.
 
 **简体中文摘要:** 这是一个完全离线运行的小型演示项目:它把一份虚构的翻译记忆(TMX)和术语库(TBX)向量化存入本地 Qdrant,按语义检索最相似的句段,用本地模型(或确定性 mock)生成译文,用确定性规则做自动 QA,并在一组标准查询上测量检索召回率和 QA 通过率。所有数据都是为本项目虚构的。
 
@@ -75,14 +75,14 @@ All numbers are real runs of the committed code from a clean `./.qdrant`, on 41 
 
 | configuration | file | recall@1 | recall@3 | recall@5 | recall@10 | MRR | QA pass |
 |---|---|---|---|---|---|---|---|
-| baseline | results/eval.json | 0.5122 | 0.6829 | 0.7317 | 0.8049 | 0.6146 | 0.8049 |
-| target-lang zh-CN | results/eval_zhcn.json | 0.5854 | 0.7317 | 0.7561 | 0.8293 | 0.6755 | 0.8293 |
-| hybrid RRF+BM25 | results/eval_hybrid.json | 0.5366 | 0.5610 | 0.6098 | 0.6585 | 0.5632 | 0.8780 |
-| zh-CN + hybrid | results/eval_zhcn_hybrid.json | 0.5366 | 0.5854 | 0.6098 | 0.6585 | 0.5665 | 0.8780 |
-| zh queries, cross-language | results/eval_crosslang.json | 0.5000 | 0.5000 | 0.7000 | 0.8000 | 0.5593 | 0.7000 |
-| baseline retrieval + ollama qwen2.5-coder:14b | results/eval_qwen.json | 0.5122 | 0.6829 | 0.7317 | 0.8049 | 0.6146 | 0.9756 |
+| baseline | results/eval.json | 0.5122 | 0.6829 | 0.7317 | 0.8049 | 0.6146 | 0.8293 |
+| target-lang zh-CN | results/eval_zhcn.json | 0.5854 | 0.7317 | 0.7561 | 0.8293 | 0.6755 | 0.8537 |
+| hybrid RRF+BM25 | results/eval_hybrid.json | 0.5366 | 0.5610 | 0.6098 | 0.6585 | 0.5632 | 0.9024 |
+| zh-CN + hybrid | results/eval_zhcn_hybrid.json | 0.5366 | 0.5854 | 0.6098 | 0.6585 | 0.5665 | 0.9024 |
+| zh queries, cross-language | results/eval_crosslang.json | 0.5000 | 0.5000 | 0.7000 | 0.8000 | 0.5593 | 0.8000 |
+| baseline retrieval + ollama qwen2.5-coder:14b | results/eval_qwen.json | 0.5122 | 0.6829 | 0.7317 | 0.8049 | 0.6146 | 1.0000 |
 
-The QA pass column is the mock provider's for the retrieval rows, and the real model's for the last row. The Qwen run (local Ollama, `http://localhost:11434/v1`, model `qwen2.5-coder:14b`, no key, prompt v2.0 JSON) took 544.25 s wall time for 41 items, produced 0 bad-JSON replies, and failed one check out of 41 items: `required_term_used` on `item-health-potion`, reported in `results/eval_qwen.json`.
+The QA pass column is the mock provider's for the retrieval rows, and the real model's for the last row. The Qwen run (local Ollama, `http://localhost:11434/v1`, model `qwen2.5-coder:14b`, no key, prompt v2.0 JSON) took 544.25 s wall time for 41 items, produced 0 bad-JSON replies, and passed QA on all 41 items. It was first reported as failing `required_term_used` on `item-health-potion`; that failure was a bug in the check, which matched glossary terms by substring and so demanded the term for "Health" inside "Health Potion". The check was fixed on 4 Dec 2026 and every results file rescored from its stored translations (EXPERIMENTS.md, Experiment 7).
 
 What was kept and why: the `--target-lang zh-CN` filter is the best measured configuration (recall@10 0.8293, MRR 0.6755) because the zh-TW and th variants of the same source no longer crowd the top-k. Hybrid BM25+RRF made recall worse at every k on this paraphrased gold set and is kept only as an option. The cross-language check shows the multilingual embedding carries Chinese queries to the right English sources (recall@10 0.8000).
 
