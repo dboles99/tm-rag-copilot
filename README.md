@@ -48,7 +48,7 @@ flowchart LR
 
 ## Quick start
 
-Works from a clean checkout on Windows with Python 3.12. The first `index` run downloads the embedding model once into the fastembed cache (about 90 MB); after that everything runs offline. The Ollama eval needs a local [Ollama](https://ollama.com) server with `qwen2.5-coder:14b` pulled, and is optional.
+Works from a clean checkout on Windows with Python 3.12. The first run that needs embeddings downloads the model once (about 250 MB) into `./.fastembed_cache`, or into `FASTEMBED_CACHE_PATH` if that is set; after that the model loads from local files only and everything runs offline. The Ollama eval needs a local [Ollama](https://ollama.com) server with `qwen2.5-coder:14b` pulled, and is optional.
 
 ```powershell
 python -m venv .venv

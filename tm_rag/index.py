@@ -1,17 +1,16 @@
 """Embed translation units with fastembed and store them in a local Qdrant.
 
-The embedding model is a multilingual MiniLM served from the local fastembed
-cache (HF_HUB_OFFLINE defaults to 1, so no network call is made when the model
-is cached). Vectors live in a Qdrant local-mode directory (./.qdrant by
-default), so the whole demo runs offline.
+The embedding model is a multilingual MiniLM kept in ./.fastembed_cache (or
+FASTEMBED_CACHE_PATH). It is loaded from local files only, so no network call is
+made once it is cached; the first run downloads it once. Vectors live in a
+Qdrant local-mode directory (./.qdrant by default), so the demo then runs
+offline.
 """
 
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 from .retrieve import DEFAULT_RRF_K, bm25_scores, build_bm25, rank_by_score, rrf_fuse
 from .tmx import TranslationUnit, parse_tmx
@@ -22,6 +21,8 @@ RESULTS_DIR = ROOT / "results"
 DEFAULT_QDRANT = Path(".qdrant")
 
 MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+# Not the system temp folder: temp cleaners deleted part of a cached model there (4 Dec 2026).
+DEFAULT_MODEL_CACHE = ROOT / ".fastembed_cache"
 COLLECTION = "tm"
 
 
@@ -35,12 +36,20 @@ _model = None
 
 
 def get_model():
-    """Load the embedding model once per process."""
+    """Load the embedding model once per process, from the cache if it is there.
+
+    Local files are tried first so a cached model needs no network; only a
+    missing or incomplete cache triggers the one-time download.
+    """
     global _model
     if _model is None:
         from fastembed import TextEmbedding
 
-        _model = TextEmbedding(model_name=MODEL_NAME)
+        cache_dir = os.environ.get("FASTEMBED_CACHE_PATH") or str(DEFAULT_MODEL_CACHE)
+        try:
+            _model = TextEmbedding(model_name=MODEL_NAME, cache_dir=cache_dir, local_files_only=True)
+        except ValueError:
+            _model = TextEmbedding(model_name=MODEL_NAME, cache_dir=cache_dir)
     return _model
 
 
